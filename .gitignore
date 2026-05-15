@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+*.so
+*.egg-info/
+dist/
+build/
+.eggs/
+*.egg
+
+# Virtual environments
+venv/
+.venv/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Environment
+.env
+
+# Logs
+logs/agent.log
+logs/agent_actions.log
+logs/session_*.json
+
+# Screenshotsscreenshots/
+
+# OS
+.DS_Store
+Thumbs.db

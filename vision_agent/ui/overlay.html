@@ -1,0 +1,144 @@
+// Injectable overlay snippet for Vision Agent.
+// Call via page.inject_overlay(status, step, last_action)
+// This entire file is a JS module string loaded via page.evaluate().
+
+const OVERLAY_CSS = `
+#vision-agent-overlay {
+    position: fixed;
+    bottom: 16px;
+    right: 16px;
+    width: 280px;
+    z-index: 999999;
+    background: #1a1a2e;
+    border: 2px solid #eab308;
+    border-radius: 8px;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    overflow: hidden;
+    transition: border-color 0.3s ease;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+}
+
+#vision-agent-overlay .overlay-header {
+    background: #16213e;
+    padding: 8px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+#vision-agent-overlay .overlay-header span {
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+#vision-agent-overlay .status-badge {
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 10px;
+    color: #fff;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.status-thinking {
+    background: #eab308 !important;
+}
+
+.status-working {
+    background: #22c55e !important;
+}
+
+.status-blocked {
+    background: #ef4444 !important;
+}
+
+.status-done {
+    background: #3b82f6 !important;
+}
+
+#vision-agent-overlay .overlay-body {
+    padding: 8px 12px 10px;
+}
+
+#vision-agent-overlay .step-text {
+    color: #ffffff;
+    font-size: 11px;
+    margin-bottom: 4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+#vision-agent-overlay .action-text {
+    color: #888888;
+    font-size: 10px;
+    font-family: 'Courier New', Courier, monospace;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+`;
+
+function _injectOverlayDOM() {
+    if (document.getElementById('vision-agent-overlay')) {
+        return;
+    }
+
+    const style = document.createElement('style');
+    style.id = 'vision-agent-overlay-css';
+    style.textContent = OVERLAY_CSS;
+    document.head.appendChild(style);
+
+    const div = document.createElement('div');
+    div.id = 'vision-agent-overlay';
+    div.innerHTML = `
+        <div class="overlay-header">
+            <span>🤖 Vision Agent</span>
+            <span id="va-status-badge" class="status-badge status-thinking">Thinking</span>
+        </div>
+        <div class="overlay-body">
+            <div id="va-step" class="step-text">Ready</div>
+            <div id="va-action" class="action-text">---</div>
+        </div>
+    `;
+    document.body.appendChild(div);
+}
+
+function _setStatusColor(status) {
+    const overlay = document.getElementById('vision-agent-overlay');
+    const badge = document.getElementById('va-status-badge');
+    if (!overlay || !badge) return;
+
+    const statusMap = {
+        'thinking': { label: 'Thinking', color: '#eab308', cls: 'status-thinking' },
+        'working':  { label: 'Working',  color: '#22c55e', cls: 'status-working'  },
+        'blocked':  { label: 'Blocked',  color: '#ef4444', cls: 'status-blocked'  },
+        'done':     { label: 'Done',     color: '#3b82f6', cls: 'status-done'     },
+    };
+
+    const info = statusMap[status] || statusMap['thinking'];
+    overlay.style.borderColor = info.color;
+    badge.className = 'status-badge ' + info.cls;
+    badge.textContent = info.label;
+}
+
+function updateOverlay(status, step, last_action) {
+    _injectOverlayDOM();
+    _setStatusColor(status);
+
+    const stepEl = document.getElementById('va-step');
+    const actionEl = document.getElementById('va-action');
+    if (stepEl) stepEl.textContent = step || '';
+    if (actionEl) actionEl.textContent = last_action || '';
+}
+
+// Register on global namespace for Python access
+if (typeof window !== 'undefined') {
+    window.__vision_agent_overlay = {
+        updateOverlay: updateOverlay,
+        _injectOverlayDOM: _injectOverlayDOM,
+        OVERLAY_CSS: OVERLAY_CSS,
+    };
+}
